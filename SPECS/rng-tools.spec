@@ -1,7 +1,7 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        4
-Release:        3.3%{?dist}
+Release:        5%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            http://sourceforge.net/projects/gkernel/
@@ -56,6 +56,12 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 4-5
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 4-4
+- Mass rebuild 2013-12-27
+
 * Mon Nov 4 2013 Jay Fenlason <fenlason@redhat.com> 4-3.3
 - Forward port the -ignorefail patch from RHEL-6
   Resolves: rhbz1020635
