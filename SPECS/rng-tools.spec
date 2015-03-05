@@ -1,18 +1,17 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
-Version:        4
-Release:        5%{?dist}
+Version:        5
+Release:        2%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            http://sourceforge.net/projects/gkernel/
-Source0:        http://downloads.sourceforge.net/project/gkernel/rng-tools/4/rng-tools-%{version}.tar.gz
+Source0:        http://downloads.sourceforge.net/project/gkernel/rng-tools/5/rng-tools-%{version}.tar.gz
 Source1:        rngd.service
 
 # Man pages
-Patch0:         rng-tools-man.patch
-Patch1:		rng-tools-4-ignorefail.patch
+Patch0:		rng-tools-4-ignorefail.patch
 
-BuildRequires:  groff gettext
+BuildRequires:  groff gettext automake
 BuildRequires:  systemd-units
 Requires(post): systemd-units
 Requires(preun): systemd-units
@@ -24,10 +23,10 @@ Hardware random number generation tools.
 %prep
 %setup -q
 
-%patch0 -p1 -b .man
-%patch1 -p1 -b .ignore
+%patch0 -p1 -b .ignore
 
 %build
+./autogen.sh
 %configure
 make %{?_smp_mflags}
 
@@ -56,6 +55,12 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 
 %changelog
+* Fri Aug 22 2014 Neil Horman <nhorman@redhat.com> - 5.2
+- Uploaded new sources from new upstream repo (bz1087590)
+
+* Thu Aug 21 2014 Neil Horman <nhorman@redhat.com> - 5.1
+- Update to rng tools version 5 (bz1087590)
+
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 4-5
 - Mass rebuild 2014-01-24
 
