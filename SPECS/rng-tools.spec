@@ -1,7 +1,7 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        5
-Release:        7%{?dist}
+Release:        8%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            http://sourceforge.net/projects/gkernel/
@@ -16,6 +16,7 @@ Patch1:		rng-tools-man.patch
 Patch2:		real-rdrand.patch
 Patch3:		rng-tools-rngtest-man.patch
 Patch4:		rng-tools-entropy-option.patch
+Patch5:		rng-tools-entropy-count-man.patch
 
 BuildRequires:  groff gettext automake
 BuildRequires:  systemd-units
@@ -34,6 +35,7 @@ Hardware random number generation tools.
 %patch2 -p1 -b .rdrand
 %patch3 -p1 -b .rngtest
 %patch4 -p1 -b .entropy
+%patch5 -p1 -b .man2
 
 %build
 ./autogen.sh
@@ -65,6 +67,9 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 
 %changelog
+* Mon Aug 17 2015 Neil Horman <nhorman@redhat.com> - 5.8
+- Fixed man page (bz 1254223)
+
 * Mon Jun 08 2015 Neil Horman <nhorman@redhat.com> - 5.7
 - Added entropy limit option (bz 1211406)
 
