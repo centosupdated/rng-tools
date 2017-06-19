@@ -1,0 +1,14 @@
+diff -uNrp rng-tools-5.orig/rdrand_asm.S rng-tools-5/rdrand_asm.S
+--- rng-tools-5.orig/rdrand_asm.S	2017-06-19 13:06:18.076203634 +0000
++++ rng-tools-5/rdrand_asm.S	2017-06-19 13:11:38.541196211 +0000
+@@ -165,8 +165,8 @@ ENTRY(x86_rdseed_or_rdrand_bytes)
+ 	mov	%eax, (%edx)
+ 	add	$4, %edx
+ 	sub	$4, %esi
+-	jnz	1b
+-	ja	4b
++	ja	1b
++	jmp	4b
+ 5:
+ 	dec	%ecx
+ 	rep;nop

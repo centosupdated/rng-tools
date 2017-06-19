@@ -18,6 +18,10 @@ Patch3:		rng-tools-rngtest-man.patch
 Patch4:		rng-tools-entropy-option.patch
 Patch5:		rng-tools-entropy-count-man.patch
 
+%ifarch i386 i686
+Patch99:	rng-tools-32bit-rpmbuild.patch
+%endif
+
 BuildRequires:  groff gettext automake
 BuildRequires:  systemd-units
 Requires(post): systemd-units
@@ -36,6 +40,7 @@ Hardware random number generation tools.
 %patch3 -p1 -b .rngtest
 %patch4 -p1 -b .entropy
 %patch5 -p1 -b .man2
+%patch99 -p1 -b .i386
 
 %build
 ./autogen.sh
@@ -67,6 +72,9 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 
 %changelog
+* Mon Jun 19 2017 Johnny Hughes <johnny@centos.org> - 5.8
+- fix i386 core dump (centos bug #13358)
+
 * Mon Aug 17 2015 Neil Horman <nhorman@redhat.com> - 5.8
 - Fixed man page (bz 1254223)
 
