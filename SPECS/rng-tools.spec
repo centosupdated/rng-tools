@@ -1,7 +1,7 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
-Version:        5
-Release:        8%{?dist}
+Version:	5        
+Release:        11%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            http://sourceforge.net/projects/gkernel/
@@ -17,8 +17,11 @@ Patch2:		real-rdrand.patch
 Patch3:		rng-tools-rngtest-man.patch
 Patch4:		rng-tools-entropy-option.patch
 Patch5:		rng-tools-entropy-count-man.patch
+Patch6:		rngd-verbose-behavior.patch
+Patch7:		rng-tools-init-entsource.patch
+Patch8:		rng-tools-alt-entsource.patch
 
-BuildRequires:  groff gettext automake
+BuildRequires:  groff gettext automake libsysfs-devel
 BuildRequires:  systemd-units
 Requires(post): systemd-units
 Requires(preun): systemd-units
@@ -36,6 +39,9 @@ Hardware random number generation tools.
 %patch3 -p1 -b .rngtest
 %patch4 -p1 -b .entropy
 %patch5 -p1 -b .man2
+%patch6 -p0 -b .verbose
+%patch7 -p1 -b .entsource
+%patch8 -p1 -b .altentsource
 
 %build
 ./autogen.sh
@@ -67,6 +73,15 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 
 %changelog
+* Wed May 31 2017 Neil Horman <nhorman@redhat.com> - 5.11
+- Fix initializtion of alternate entropy sources (bz 1454731)
+
+* Tue Apr 19 2017 Jerry Snitselaar <jsnitsel@redhat.com> - 5.10
+- Check for whether there is available rng during init (bz 1421234)
+
+* Tue Apr 11 2017 Neil Horman <nhorman@redhat.com> - 5.9
+- Fixed verbose behavior (bz 1437044)
+
 * Mon Aug 17 2015 Neil Horman <nhorman@redhat.com> - 5.8
 - Fixed man page (bz 1254223)
 
