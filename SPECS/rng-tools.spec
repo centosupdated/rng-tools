@@ -3,7 +3,7 @@
 
 Summary:        Random number generator related utilities
 Name:           rng-tools
-Version:        6.6
+Version:        6.8
 Release:        2%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
@@ -11,12 +11,13 @@ URL:            https://github.com/nhorman/rng-tools
 Source0:        https://github.com/nhorman/rng-tools/archive/rng-tools-%{version}.tar.gz
 Source1:        rngd.service
 Source2:	jitterentropy-library-2.1.2.tar.gz
+Source3:	rngd-wake-threshold.service
 
 Patch0:         jitterentropy-remove-install.patch
 Patch1:		jitterentropy-build-static.patch
-Patch2:		rng-tools-darn.patch
-Patch3:		0001-Default-to-one-thread-if-getaffinity-returns-an-erro.patch
-
+Patch2:         jitter-setjmp.patch
+Patch3:         Fix-message-log-on-error-in-thread_entropy_task.patch
+Patch4:         Add-reserved-option-value-to-not-change-write_wakeup.patch
 # https://sourceforge.net/p/gkernel/patches/111/
 
 BuildRequires:  gettext
@@ -43,10 +44,11 @@ mv jitterentropy-library-2.1.2 jitterentropy-library
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
 
 %build
 ./autogen.sh
-%configure
+%configure --without-pkcs11
 %make_build
 
 %install
@@ -54,15 +56,19 @@ mv jitterentropy-library-2.1.2 jitterentropy-library
 
 # install systemd unit file
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
+install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE3}
+
+%pre
+getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
 
 %post
-%systemd_post rngd.service
+%systemd_post rngd.service rngd-wake-threshold.service
 
 %preun
-%systemd_preun rngd.service
+%systemd_preun rngd.service rngd-wake-threshold.service
 
 %postun
-%systemd_postun_with_restart rngd.service
+%systemd_postun_with_restart rngd.service rngd-wake-threshold.service
 
 %files
 %{!?_licensedir:%global license %%doc}
@@ -73,8 +79,25 @@ install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
 %{_mandir}/man1/rngtest.1.*
 %{_mandir}/man8/rngd.8.*
 %attr(0644,root,root)   %{_unitdir}/rngd.service
+%attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
 
 %changelog
+* Mon Dec 02 2019 Neil Horman <nhorman@redhat.com> - 6.8.2
+- Fix erroneous message due to bad errno check (bz 1776710)
+- Enable addition of 0 value for fill-watermark (bz 1776710)
+
+* Fri Nov 15 2019 Neil Horman <nhorman@redhat.com> - 6.8-1
+- Update to latest upstream (bz 1769916)
+
+* Wed Oct 09 2019 Neil Horman <nhorman@redhat.com> 6.6-5
+- Fix group typo in rngd.service (bz 1751810)
+
+* Fri Oct 04 2019 Neil Horman <nhorman@redhat.com> 6.6-4
+- Revision bump to rebuild for new CI runs
+
+* Mon Mar 25 2019 Neil Horman <nhorman@redhat.com> 6.2-3
+- Allow rngd to run as non-privledged user (bz 1692435)
+
 * Mon Dec 17 2018 Neil Horman <nhorman@redhat.com> 6.2-2
 - default to 1 thread on cpu 0 if getaffinty returns error (bz 1658855)
 
