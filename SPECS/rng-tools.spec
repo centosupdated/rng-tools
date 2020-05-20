@@ -1,7 +1,7 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:	6.3.1
-Release:        4%{?dist}
+Release:        5%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            http://sourceforge.net/projects/gkernel/
@@ -17,6 +17,7 @@ Patch0:         jitterentropy-remove-install.patch
 Patch1:		rngd-quiet.patch
 Patch2:		tpm-deprecate-tpm-entropy_source.patch
 Patch3:		rngd-entsource-announce.patch
+Patch4:         jitter-rdtsc.patch
 
 BuildRequires:  gettext
 BuildRequires:  systemd-units
@@ -40,6 +41,7 @@ tar xvf %{SOURCE2}
 %patch1 -p1 -b .quiet
 %patch2 -p1 -b .tpm
 %patch3 -p1 -b .announce
+%patch4 -p1 -b .jitterrdtsc
 
 %build
 ./autogen.sh
@@ -71,6 +73,9 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 
 %changelog
+* Tue Feb 11 2020 Neil Horman <nhorman@redhat.com> -6.3.1-5
+- Convert jent_get_nstime to use rdtsc on x86_64 (bzi 1796077)
+
 * Tue Oct 23 2018 Neil Horman <nhorman@redhat.com> -6.3.1-4
 - Announce entropy source enablement (bz 1632786)
 
