@@ -4,7 +4,7 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        6.8
-Release:        2%{?dist}
+Release:        3%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
@@ -18,6 +18,8 @@ Patch1:		jitterentropy-build-static.patch
 Patch2:         jitter-setjmp.patch
 Patch3:         Fix-message-log-on-error-in-thread_entropy_task.patch
 Patch4:         Add-reserved-option-value-to-not-change-write_wakeup.patch
+Patch5:         jitter-rdtsc.patch
+
 # https://sourceforge.net/p/gkernel/patches/111/
 
 BuildRequires:  gettext
@@ -45,6 +47,7 @@ mv jitterentropy-library-2.1.2 jitterentropy-library
 %patch2 -p1
 %patch3 -p1
 %patch4 -p1
+%patch5 -p1
 
 %build
 ./autogen.sh
@@ -82,7 +85,10 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 %attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
 
 %changelog
-* Mon Dec 02 2019 Neil Horman <nhorman@redhat.com> - 6.8.2
+* Tue Feb 18 2020 Neil Horman <nhorman@redhat.com> - 6.8-3
+- Fix coarse clock time on Azure (bz 180155)
+ 
+* Mon Dec 02 2019 Neil Horman <nhorman@redhat.com> - 6.8-2
 - Fix erroneous message due to bad errno check (bz 1776710)
 - Enable addition of 0 value for fill-watermark (bz 1776710)
 
