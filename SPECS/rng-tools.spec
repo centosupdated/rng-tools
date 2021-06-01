@@ -1,29 +1,28 @@
 %global _hardened_build 1
-%global _sbindir /sbin
 
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        6.8
-Release:        3%{?dist}
+Release:        5%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
 Source0:        https://github.com/nhorman/rng-tools/archive/rng-tools-%{version}.tar.gz
 Source1:        rngd.service
-Source2:	jitterentropy-library-2.1.2.tar.gz
-Source3:	rngd-wake-threshold.service
+Source2:        jitterentropy-library-2.1.2.tar.gz
+Source3:        rngd-wake-threshold.service
+Source4:        60-hwrng.rules
 
 Patch0:         jitterentropy-remove-install.patch
-Patch1:		jitterentropy-build-static.patch
+Patch1:         jitterentropy-build-static.patch
 Patch2:         jitter-setjmp.patch
 Patch3:         Fix-message-log-on-error-in-thread_entropy_task.patch
 Patch4:         Add-reserved-option-value-to-not-change-write_wakeup.patch
 Patch5:         jitter-rdtsc.patch
+Patch6:         jitter-use-proper-state-locking.patch
 
-# https://sourceforge.net/p/gkernel/patches/111/
-
-BuildRequires:  gettext
-BuildRequires:  systemd-units
+BuildRequires: gettext
+BuildRequires: systemd-units
 BuildRequires: libgcrypt-devel
 BuildRequires: autoconf automake
 BuildRequires: libsysfs-devel libcurl-devel
@@ -34,12 +33,11 @@ Requires(postun): systemd-units
 Requires: libgcrypt libsysfs
 Requires: openssl libxml2 libcurl
 
-
 %description
 Hardware random number generation tools.
 
-%prep 
-%setup 
+%prep
+%setup
 tar xvf %{SOURCE2}
 mv jitterentropy-library-2.1.2 jitterentropy-library
 %patch0 -p1
@@ -48,6 +46,7 @@ mv jitterentropy-library-2.1.2 jitterentropy-library
 %patch3 -p1
 %patch4 -p1
 %patch5 -p1
+%patch6 -p1
 
 %build
 ./autogen.sh
@@ -57,15 +56,17 @@ mv jitterentropy-library-2.1.2 jitterentropy-library
 %install
 %make_install
 
-# install systemd unit file
+# install systemd unit file and udev rules
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE3}
+install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE4}
 
 %pre
 getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
 
 %post
 %systemd_post rngd.service rngd-wake-threshold.service
+udevadm trigger --sysname-match=hw_random --settle
 
 %preun
 %systemd_preun rngd.service rngd-wake-threshold.service
@@ -83,11 +84,21 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 %{_mandir}/man8/rngd.8.*
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 %attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
+%attr(0644,root,root)   %{_udevrulesdir}/60-hwrng.rules
 
 %changelog
+* Thu May 27 2021 Vladis Dronov <vdronov@redhat.com> - 6.8-5
+- Fix /dev/hwrng permissions issue at boot time (bz 1955522)
+
+* Mon May 24 2021 Vladis Dronov <vdronov@redhat.com> - 6.8-4
+- There is no need to hardcode _sbindir anymore, also the old value is incorrect
+- Update the rngd.service file
+- Fix a busyloop bug (bz 1956248)
+- Fix /dev/hwrng permission issue (bz 1955522)
+
 * Tue Feb 18 2020 Neil Horman <nhorman@redhat.com> - 6.8-3
 - Fix coarse clock time on Azure (bz 180155)
- 
+
 * Mon Dec 02 2019 Neil Horman <nhorman@redhat.com> - 6.8-2
 - Fix erroneous message due to bad errno check (bz 1776710)
 - Enable addition of 0 value for fill-watermark (bz 1776710)
@@ -108,7 +119,7 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 - default to 1 thread on cpu 0 if getaffinty returns error (bz 1658855)
 
 * Thu May 17 2018 Neil Horman <nhorman@redhat.com> 6.2-1
-- Update to latest upstream 
+- Update to latest upstream
 - Add CI self tests
 
 * Thu Feb 15 2018 Adam Williamson <awilliam@redhat.com> - 6.1-4
@@ -197,4 +208,3 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 
 * Wed Mar 24 2010 Jeff Garzik <jgarzik@redhat.com> - 2-1
 - initial revision (as rng-tools)
-
