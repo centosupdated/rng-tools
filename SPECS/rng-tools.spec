@@ -2,55 +2,55 @@
 
 Summary:        Random number generator related utilities
 Name:           rng-tools
-Version:        6.8
-Release:        4%{?dist}
+Version:        6.13
+Release:        1.git.d207e0b6%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
-Source0:        https://github.com/nhorman/rng-tools/archive/rng-tools-%{version}.tar.gz
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        rngd.service
-Source2:        jitterentropy-library-2.1.2.tar.gz
-Source3:        rngd-wake-threshold.service
-Source4:        60-hwrng.rules
+Source2:        rngd-wake-threshold.service
+Source3:        60-hwrng.rules
+Source4:        jitterentropy-library-3.0.2.tar.gz
 
-Patch0:         jitterentropy-remove-install.patch
-Patch1:         jitterentropy-build-static.patch
-Patch2:         jitter-setjmp.patch
-Patch3:         Fix-message-log-on-error-in-thread_entropy_task.patch
-Patch4:         Add-reserved-option-value-to-not-change-write_wakeup.patch
-Patch5:         jitter-rdtsc.patch
-Patch6:         jitter-use-proper-state-locking.patch
+Patch0:         1-je-rh-makefile.patch
+Patch1:         2-je-remove-install.patch
+Patch2:         3-rt-use-jitter-static.patch
+Patch3:         4-rt-add-missing-test.patch
 
+BuildRequires: gcc make
 BuildRequires: gettext
-BuildRequires: systemd-units
-BuildRequires: libgcrypt-devel
+#BuildRequires: systemd-units
+BuildRequires: systemd systemd-rpm-macros
 BuildRequires: autoconf automake
-BuildRequires: libsysfs-devel libcurl-devel
+BuildRequires: libgcrypt-devel libcurl-devel
+BuildRequires: libsysfs-devel jansson-devel
 BuildRequires: libxml2-devel openssl-devel
-Requires(post): systemd-units
-Requires(preun): systemd-units
-Requires(postun): systemd-units
-Requires: libgcrypt libsysfs
-Requires: openssl libxml2 libcurl
+#Requires(post): systemd-units
+#Requires(preun): systemd-units
+#Requires(postun): systemd-units
+Requires(post): systemd
+Requires(preun): systemd
+Requires(postun): systemd
+Requires: jansson openssl
 
 %description
-Hardware random number generation tools.
+This is a random number generator daemon and its tools. It monitors
+a set of entropy sources present on a system (like /dev/hwrng, RDRAND,
+TPM, jitter) and supplies entropy from them to a kernel entropy pool.
 
 %prep
-%setup
-tar xvf %{SOURCE2}
-mv jitterentropy-library-2.1.2 jitterentropy-library
+%setup -q
+tar xf %{SOURCE4}
+mv jitterentropy-library-3.0.2 jitterentropy-library
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
 
 %build
 ./autogen.sh
-%configure --without-pkcs11
+%configure --without-pkcs11 --without-rtlsdr
 %make_build
 
 %install
@@ -58,15 +58,15 @@ mv jitterentropy-library-2.1.2 jitterentropy-library
 
 # install systemd unit file and udev rules
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
-install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE3}
-install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE4}
+install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE2}
+install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE3}
 
 %pre
 getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
 
 %post
 %systemd_post rngd.service rngd-wake-threshold.service
-udevadm trigger --sysname-match=hw_random --settle
+/usr/bin/systemctl start rngd-wake-threshold.service || :
 
 %preun
 %systemd_preun rngd.service rngd-wake-threshold.service
@@ -77,7 +77,7 @@ udevadm trigger --sysname-match=hw_random --settle
 %files
 %{!?_licensedir:%global license %%doc}
 %license COPYING
-%doc AUTHORS NEWS README
+%doc AUTHORS README
 %{_bindir}/rngtest
 %{_sbindir}/rngd
 %{_mandir}/man1/rngtest.1.*
@@ -87,8 +87,23 @@ udevadm trigger --sysname-match=hw_random --settle
 %attr(0644,root,root)   %{_udevrulesdir}/60-hwrng.rules
 
 %changelog
+* Thu Jul 22 2021 Vladis Dronov <vdronov@redhat.com> - 6.13-1.git.d207e0b6
+- Update to the upstream v6.13 + tip of origin/master + onecpu
+  branch + revert of 2ce93190
+- Rebuild rng-tools against the latest jitterentropy library
+  3.0.2-2.git.409828cf with fixes for an important issue
+- Fix a number of issues (bz 1974103, bz 1980421, bz 1859154)
+
+* Mon Jul 05 2021 Vladis Dronov <vdronov@redhat.com> - 6.8-6
+- Adjust rngd-wake-threshold.service and post section so udevadm is not
+  run in a container (bz 1975554)
+
+* Thu May 27 2021 Vladis Dronov <vdronov@redhat.com> - 6.8-5
+- Fix /dev/hwrng permissions issue at boot time (bz 1955522)
+
 * Mon May 24 2021 Vladis Dronov <vdronov@redhat.com> - 6.8-4
-- There is no need to hardcode _sbindir anymore, also the old value is incorrect
+- There is no need to hardcode _sbindir anymore, also the old value is
+  incorrect
 - Update the rngd.service file
 - Fix a busyloop bug (bz 1956248)
 - Fix /dev/hwrng permission issue (bz 1955522)

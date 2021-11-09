@@ -1,5 +1,6 @@
 [Unit]
 Description=Hardware RNG Entropy Gatherer Wake threshold service
+ConditionVirtualization=!container
 Before=rngd.service
 
 [Service]
