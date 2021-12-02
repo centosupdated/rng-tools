@@ -2,8 +2,8 @@
 
 Summary:        Random number generator related utilities
 Name:           rng-tools
-Version:        6.13
-Release:        1.git.d207e0b6%{?dist}
+Version:        6.14
+Release:        4.git.b2b7934e%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
@@ -11,12 +11,15 @@ Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        rngd.service
 Source2:        rngd-wake-threshold.service
 Source3:        60-hwrng.rules
-Source4:        jitterentropy-library-3.0.2.tar.gz
+Source4:        jitterentropy-library-3.3.1.tar.gz
+Source5:        rngd.sysconfig
 
 Patch0:         1-je-rh-makefile.patch
 Patch1:         2-je-remove-install.patch
 Patch2:         3-rt-use-jitter-static.patch
-Patch3:         4-rt-add-missing-test.patch
+Patch3:         4-rt-revert-build-randstat.patch
+Patch4:         5-rt-comment-out-have-aesni.patch
+Patch5:         6-je-fix-ec-check.patch
 
 BuildRequires: gcc make
 BuildRequires: gettext
@@ -42,11 +45,13 @@ TPM, jitter) and supplies entropy from them to a kernel entropy pool.
 %prep
 %setup -q
 tar xf %{SOURCE4}
-mv jitterentropy-library-3.0.2 jitterentropy-library
+mv jitterentropy-library-3.3.1 jitterentropy-library
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
-%patch3 -p1
+%patch3 -p0
+%patch4 -p0
+%patch5 -p0
 
 %build
 ./autogen.sh
@@ -60,6 +65,8 @@ mv jitterentropy-library-3.0.2 jitterentropy-library
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE2}
 install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE3}
+# install sysconfig file
+install -D %{SOURCE5} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 
 %pre
 getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
@@ -85,8 +92,15 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 %attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
 %attr(0644,root,root)   %{_udevrulesdir}/60-hwrng.rules
+%config(noreplace) %attr(0644,root,root)   %{_sysconfdir}/sysconfig/rngd
 
 %changelog
+* Mon Nov 22 2021 Vladis Dronov <vdronov@redhat.com> - 6.14-4.git.b2b7934e
+- Update rng-tools to v6.14 @ b2b7934e (bz 2015570)
+- Update jitterentropy library to v3.3.1 @ 887c9871
+- Add a config file for storing rngd options
+- Fix a security issue found by a covscan in jitterentropy library
+
 * Thu Jul 22 2021 Vladis Dronov <vdronov@redhat.com> - 6.13-1.git.d207e0b6
 - Update to the upstream v6.13 + tip of origin/master + onecpu
   branch + revert of 2ce93190
