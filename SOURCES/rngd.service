@@ -3,13 +3,16 @@ Description=Hardware RNG Entropy Gatherer Daemon
 ConditionVirtualization=!container
 Requires=rngd-wake-threshold.service
 
+# The "-f" option is required for the systemd service rngd to work with Type=simple
 [Service]
 User=rngd
 Group=rngd
 CapabilityBoundingSet=CAP_SYS_ADMIN
 AmbientCapabilities=CAP_SYS_ADMIN
-ExecStart=/usr/sbin/rngd -f --fill-watermark=0
 TimeoutStartSec=60s
+Type=simple
+EnvironmentFile=/etc/sysconfig/rngd
+ExecStart=/usr/sbin/rngd -f $RNGD_ARGS
 
 [Install]
 WantedBy=multi-user.target
