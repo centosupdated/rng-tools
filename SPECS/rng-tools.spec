@@ -12,19 +12,15 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        6.14
-Release:        2.git.b2b7934e%{?dist}
+Release:        5.git.b2b7934e%{?dist}
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        rngd.service
 Source2:        rngd-wake-threshold.service
-Source3:        60-hwrng.rules
-Source4:        rngd.sysconfig
+Source3:        rngd.sysconfig
 
-Patch0: 1-rt-revert-build-randstat.patch
-Patch1: 2-rt-comment-out-have-aesni.patch
-
-BuildRequires: gcc make
+BuildRequires: gcc make binutils
 BuildRequires: gettext
 BuildRequires: systemd systemd-rpm-macros
 BuildRequires: autoconf automake
@@ -43,6 +39,12 @@ Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
 Requires: jansson openssl
+
+Patch0: 1-rt-revert-build-randstat.patch
+Patch1: 2-rt-comment-out-have-aesni.patch
+Patch2: 3-rt-change-option.patch
+Patch3: 4-rt-adjust-detection.patch
+Patch4: 5-rt-drop-unused-variables.patch
 
 %description
 This is a random number generator daemon and its tools. It monitors
@@ -67,15 +69,15 @@ TPM, jitter) and supplies entropy from them to a kernel entropy pool.
 %install
 %make_install
 
-# install systemd unit file and udev rules
+# install systemd unit files
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE2}
-install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE3}
 # install sysconfig file
-install -D %{SOURCE4} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
+install -D %{SOURCE3} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 
 %pre
-getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
+getent group rngd >/dev/null || groupadd -f -r rngd
+getent passwd rngd >/dev/null || useradd -r -g rngd -M -d / -s /sbin/nologin -c "Random Number Generator Daemon" rngd
 
 %post
 %systemd_post rngd.service rngd-wake-threshold.service
@@ -86,6 +88,7 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 
 %postun
 %systemd_postun_with_restart rngd.service rngd-wake-threshold.service
+getent passwd rngd >/dev/null && userdel rngd
 
 %files
 %{!?_licensedir:%global license %%doc}
@@ -97,10 +100,19 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 %{_mandir}/man8/rngd.8.*
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 %attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
-%attr(0644,root,root)   %{_udevrulesdir}/60-hwrng.rules
 %config(noreplace) %attr(0644,root,root)   %{_sysconfdir}/sysconfig/rngd
 
 %changelog
+* Thu Apr 28 2022 Vladis Dronov <vdronov@redhat.com> - 6.14-5.git.b2b7934e
+- Fix a missing rngd group issue (bz2079379)
+- Fix test script permissions
+
+* Thu Apr 21 2022 Vladis Dronov <vdronov@redhat.com> - 6.14-4.git.b2b7934e
+- Fix udevadm issues on systems lacking it (bz 2057030)
+- Fix a missing working directory issue (bz 2053160)
+- Add some upstream patches
+- Fix tests
+
 * Tue Nov 23 2021 Vladis Dronov <vdronov@redhat.com> - 6.14-2.git.b2b7934e
 - Update to the upstream v6.14 @ b2b7934e (bz 2015566)
 - Add a config file for storing rngd options
