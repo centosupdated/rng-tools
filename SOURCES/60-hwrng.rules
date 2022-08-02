@@ -1,1 +1,0 @@
-SUBSYSTEM=="misc", KERNEL=="hw_random", GROUP="rngd", MODE="0640"

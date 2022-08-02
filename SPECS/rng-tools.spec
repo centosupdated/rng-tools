@@ -3,16 +3,15 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        6.14
-Release:        4.git.b2b7934e%{?dist}
+Release:        6.git.b2b7934e%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        rngd.service
 Source2:        rngd-wake-threshold.service
-Source3:        60-hwrng.rules
+Source3:        rngd.sysconfig
 Source4:        jitterentropy-library-3.3.1.tar.gz
-Source5:        rngd.sysconfig
 
 Patch0:         1-je-rh-makefile.patch
 Patch1:         2-je-remove-install.patch
@@ -20,18 +19,17 @@ Patch2:         3-rt-use-jitter-static.patch
 Patch3:         4-rt-revert-build-randstat.patch
 Patch4:         5-rt-comment-out-have-aesni.patch
 Patch5:         6-je-fix-ec-check.patch
+Patch6:         7-rt-change-option.patch
+Patch7:         8-rt-adjust-detection.patch
+Patch8:         9-rt-drop-unused-variables.patch
 
-BuildRequires: gcc make
+BuildRequires: gcc make binutils
 BuildRequires: gettext
-#BuildRequires: systemd-units
 BuildRequires: systemd systemd-rpm-macros
 BuildRequires: autoconf automake
 BuildRequires: libgcrypt-devel libcurl-devel
-BuildRequires: libsysfs-devel jansson-devel
 BuildRequires: libxml2-devel openssl-devel
-#Requires(post): systemd-units
-#Requires(preun): systemd-units
-#Requires(postun): systemd-units
+BuildRequires: jansson-devel
 Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
@@ -52,6 +50,9 @@ mv jitterentropy-library-3.3.1 jitterentropy-library
 %patch3 -p0
 %patch4 -p0
 %patch5 -p0
+%patch6 -p0
+%patch7 -p0
+%patch8 -p0
 
 %build
 ./autogen.sh
@@ -61,15 +62,15 @@ mv jitterentropy-library-3.3.1 jitterentropy-library
 %install
 %make_install
 
-# install systemd unit file and udev rules
+# install systemd unit files
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE2}
-install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE3}
 # install sysconfig file
-install -D %{SOURCE5} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
+install -D %{SOURCE3} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 
 %pre
-getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
+getent group rngd >/dev/null || groupadd -f -r rngd
+getent passwd rngd >/dev/null || useradd -r -g rngd -M -d / -s /sbin/nologin -c "Random Number Generator Daemon" rngd
 
 %post
 %systemd_post rngd.service rngd-wake-threshold.service
@@ -80,6 +81,7 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 
 %postun
 %systemd_postun_with_restart rngd.service rngd-wake-threshold.service
+getent passwd rngd >/dev/null && userdel rngd
 
 %files
 %{!?_licensedir:%global license %%doc}
@@ -91,10 +93,17 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 %{_mandir}/man8/rngd.8.*
 %attr(0644,root,root)   %{_unitdir}/rngd.service
 %attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
-%attr(0644,root,root)   %{_udevrulesdir}/60-hwrng.rules
 %config(noreplace) %attr(0644,root,root)   %{_sysconfdir}/sysconfig/rngd
 
 %changelog
+* Thu Apr 28 2022 Vladis Dronov <vdronov@redhat.com> - 6.14-6.git.b2b7934e
+- Fix a missing rngd group issue (bz2079377)
+
+* Thu Apr 21 2022 Vladis Dronov <vdronov@redhat.com> - 6.14-5.git.b2b7934e
+- Fix udevadm issues on systems lacking it (bz 2057030)
+- Fix a missing working directory issue (bz 2053160)
+- Add some upstream patches
+
 * Mon Nov 22 2021 Vladis Dronov <vdronov@redhat.com> - 6.14-4.git.b2b7934e
 - Update rng-tools to v6.14 @ b2b7934e (bz 2015570)
 - Update jitterentropy library to v3.3.1 @ 887c9871
