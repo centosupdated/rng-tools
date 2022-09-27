@@ -11,20 +11,15 @@
 
 Summary:        Random number generator related utilities
 Name:           rng-tools
-Version:        6.14
-Release:        2.git.b2b7934e%{?dist}
+Version:        6.15
+Release:        1%{?dist}
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        rngd.service
-Source2:        rngd-wake-threshold.service
-Source3:        60-hwrng.rules
-Source4:        rngd.sysconfig
+Source2:        rngd.sysconfig
 
-Patch0: 1-rt-revert-build-randstat.patch
-Patch1: 2-rt-comment-out-have-aesni.patch
-
-BuildRequires: gcc make
+BuildRequires: gcc make binutils
 BuildRequires: gettext
 BuildRequires: systemd systemd-rpm-macros
 BuildRequires: autoconf automake
@@ -32,6 +27,7 @@ BuildRequires: libgcrypt-devel libcurl-devel
 BuildRequires: libxml2-devel openssl-devel
 BuildRequires: jitterentropy-devel
 BuildRequires: jansson-devel
+BuildRequires: libcap-devel
 %if %{with rtlsdr}
 BuildRequires: rtl-sdr-devel
 %endif
@@ -42,7 +38,11 @@ BuildRequires: libp11-devel
 Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
-Requires: jansson openssl
+Requires: selinux-policy >= 34.1.31-2
+
+Patch0: 1-rt-revert-build-randstat.patch
+Patch1: 2-rt-comment-out-have-aesni.patch
+Patch2: 3-rt-fix-jent-define.patch
 
 %description
 This is a random number generator daemon and its tools. It monitors
@@ -61,31 +61,27 @@ TPM, jitter) and supplies entropy from them to a kernel entropy pool.
 %endif
 
 ./autogen.sh
+# a dirty hack so libdarn_impl_a_CFLAGS overrides common CFLAGS
+sed -i -e 's/$(libdarn_impl_a_CFLAGS) $(CFLAGS)/$(CFLAGS) $(libdarn_impl_a_CFLAGS)/' Makefile.in
 %configure %{?_without_pkcs11} %{?_without_rtlsdr}
 %make_build
 
 %install
 %make_install
 
-# install systemd unit file and udev rules
+# install systemd unit file
 install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE1}
-install -Dt %{buildroot}%{_unitdir} -m0644 %{SOURCE2}
-install -Dt %{buildroot}%{_udevrulesdir} -m0644 %{SOURCE3}
 # install sysconfig file
-install -D %{SOURCE4} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
-
-%pre
-getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s /sbin/nologin -c "Random Number Generator Daemon" rngd
+install -D %{SOURCE2} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 
 %post
-%systemd_post rngd.service rngd-wake-threshold.service
-/usr/bin/systemctl start rngd-wake-threshold.service || :
+%systemd_post rngd.service
 
 %preun
-%systemd_preun rngd.service rngd-wake-threshold.service
+%systemd_preun rngd.service
 
 %postun
-%systemd_postun_with_restart rngd.service rngd-wake-threshold.service
+%systemd_postun_with_restart rngd.service
 
 %files
 %{!?_licensedir:%global license %%doc}
@@ -95,12 +91,18 @@ getent passwd rngd >/dev/null || useradd -r -M -d %{_localstatedir}/lib/rngd -s 
 %{_sbindir}/rngd
 %{_mandir}/man1/rngtest.1.*
 %{_mandir}/man8/rngd.8.*
-%attr(0644,root,root)   %{_unitdir}/rngd.service
-%attr(0644,root,root)   %{_unitdir}/rngd-wake-threshold.service
-%attr(0644,root,root)   %{_udevrulesdir}/60-hwrng.rules
-%config(noreplace) %attr(0644,root,root)   %{_sysconfdir}/sysconfig/rngd
+%attr(0644,root,root)    %{_unitdir}/rngd.service
+%config(noreplace) %attr(0644,root,root)    %{_sysconfdir}/sysconfig/rngd
 
 %changelog
+* Sat Apr 16 2022 Vladis Dronov <vdronov@redhat.com> - 6.15-1
+- Update to the upstream v6.15 @ 172bf0e3 (bz 2075977)
+- Allow rngd process to drop privileges with "-D user:group"
+- Fix an error building with jitterentropy-3.4.0
+- Add a requirement for selinux-policy of a certain version
+- Fix a build failure on ppc64
+- Small edits in test scripts
+
 * Tue Nov 23 2021 Vladis Dronov <vdronov@redhat.com> - 6.14-2.git.b2b7934e
 - Update to the upstream v6.14 @ b2b7934e (bz 2015566)
 - Add a config file for storing rngd options
