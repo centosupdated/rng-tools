@@ -1,6 +1,6 @@
-diff -up ./jitterentropy-library/Makefile.orig ./jitterentropy-library/Makefile
---- ./jitterentropy-library/Makefile	2021-07-13 17:23:42.954652287 +0200
-+++ ./jitterentropy-library/Makefile	2021-07-13 17:27:27.958549833 +0200
+diff -up jitterentropy-library/Makefile jitterentropy-library/Makefile
+--- jitterentropy-library/Makefile	2021-07-13 17:23:42.954652287 +0200
++++ jitterentropy-library/Makefile	2021-07-13 17:27:27.958549833 +0200
 @@ -70,29 +70,6 @@ scan: $(analyze_plists)
  cppcheck:
  	cppcheck --force -q --enable=performance --enable=warning --enable=portability *.h *.c

@@ -1,13 +1,17 @@
-diff -up ./jitterentropy-library/Makefile.orig ./jitterentropy-library/Makefile
---- ./jitterentropy-library/Makefile	2021-07-13 17:23:42.954652287 +0200
-+++ ./jitterentropy-library/Makefile	2021-07-13 17:27:27.958549833 +0200
-@@ -3,7 +3,7 @@
+diff -up jitterentropy-library/Makefile jitterentropy-library/Makefile
+--- jitterentropy-library/Makefile	2021-07-13 17:23:42.954652287 +0200
++++ jitterentropy-library/Makefile	2021-07-13 17:27:27.958549833 +0200
+@@ -3,11 +3,11 @@
  CC ?= gcc
  #Hardening
+ ENABLE_STACK_PROTECTOR ?= 1
  CFLAGS ?= -fwrapv --param ssp-buffer-size=4 -fvisibility=hidden -fPIE -Wcast-align -Wmissing-field-initializers -Wshadow -Wswitch-enum
 -CFLAGS +=-Wextra -Wall -pedantic -fPIC -O0 -fwrapv -Wconversion
 +CFLAGS +=-Wp,-U_FORTIFY_SOURCE -Wextra -Wall -pedantic -fPIC -O0 -fwrapv -Wconversion
  LDFLAGS +=-Wl,-z,relro,-z,now -lpthread
+ 
+ # Enable internal timer support
+ CFLAGS += -DJENT_CONF_ENABLE_INTERNAL_TIMER
  
  GCCVERSIONFORMAT := $(shell echo `$(CC) -dumpversion | sed 's/\./\n/g' | wc -l`)
 @@ -28,7 +28,7 @@ LIBDIR := lib
