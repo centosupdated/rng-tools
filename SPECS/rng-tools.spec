@@ -3,7 +3,7 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        6.15
-Release:        2%{?dist}
+Release:        3%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
@@ -82,6 +82,14 @@ install -D %{SOURCE2} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 %config(noreplace) %attr(0644,root,root)    %{_sysconfdir}/sysconfig/rngd
 
 %changelog
+* Tue Dec 27 2022 Vladis Dronov <vdronov@redhat.com> - 6.15-3
+- Update rng-tools to v6.15 @ cb8cc624 (bz 2141379)
+- Update jitterentropy library to v3.4.1 @ 7bf9f85d
+- Fix a stack corruption on s390x
+- Fix a number of issues found by covscan code scanner
+- Add a jitter init timeout for tests
+- Add a start condition for the FIPS mode (bz 2154804)
+
 * Tue Oct 04 2022 Vladis Dronov <vdronov@redhat.com> - 6.15-2
 - Update rng-tools to v6.15 @ 6dcc9ec2 (bz 2124602)
 - Update jitterentropy library to v3.4.1 @ 4544e113
