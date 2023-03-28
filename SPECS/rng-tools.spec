@@ -3,19 +3,19 @@
 Summary:        Random number generator related utilities
 Name:           rng-tools
 Version:        6.15
-Release:        1%{?dist}
+Release:        3%{?dist}
 Group:          System Environment/Base
 License:        GPLv2+
 URL:            https://github.com/nhorman/rng-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        rngd.service
 Source2:        rngd.sysconfig
-Source3:        jitterentropy-library-3.4.0.tar.gz
+Source3:        jitterentropy-library-3.4.1.tar.gz
 
 BuildRequires: gcc make binutils
 BuildRequires: gettext
 BuildRequires: systemd systemd-rpm-macros
-BuildRequires: autoconf automake
+BuildRequires: autoconf >= 2.57, automake >= 1.7
 BuildRequires: libgcrypt-devel libcurl-devel
 BuildRequires: libxml2-devel openssl-devel
 BuildRequires: jansson-devel
@@ -24,14 +24,16 @@ BuildRequires: libcap-devel
 Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
-Requires: selinux-policy >= 3.14.3-98
+
+# This ensures that the selinux-policy package and all its dependencies
+# are not pulled into containers and other systems that do not use SELinux.
+Requires: (selinux-policy >= 3.14.3-98 if selinux-policy)
 
 Patch0: 1-je-rh-makefile.patch
 Patch1: 2-je-remove-install.patch
 Patch2: 3-rt-use-jitter-static.patch
-Patch3: 4-rt-revert-build-randstat.patch
-Patch4: 5-rt-comment-out-have-aesni.patch
-Patch5: 6-rt-fix-jent-define.patch
+Patch3: 4-rt-comment-out-have-aesni.patch
+Patch4: 5-rt-revert-build-randstat.patch
 
 %description
 This is a random number generator daemon and its tools. It monitors
@@ -41,7 +43,7 @@ TPM, jitter) and supplies entropy from them to a kernel entropy pool.
 %prep
 %setup -q
 tar xf %{SOURCE3}
-mv jitterentropy-library-3.4.0 jitterentropy-library
+mv jitterentropy-library-3.4.1 jitterentropy-library
 %autopatch -p0
 
 %build
@@ -71,7 +73,7 @@ install -D %{SOURCE2} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 %files
 %{!?_licensedir:%global license %%doc}
 %license COPYING
-%doc AUTHORS README
+%doc AUTHORS README.md
 %{_bindir}/rngtest
 %{_sbindir}/rngd
 %{_mandir}/man1/rngtest.1.*
@@ -80,6 +82,19 @@ install -D %{SOURCE2} -m0644 %{buildroot}%{_sysconfdir}/sysconfig/rngd
 %config(noreplace) %attr(0644,root,root)    %{_sysconfdir}/sysconfig/rngd
 
 %changelog
+* Tue Dec 27 2022 Vladis Dronov <vdronov@redhat.com> - 6.15-3
+- Update rng-tools to v6.15 @ cb8cc624 (bz 2141379)
+- Update jitterentropy library to v3.4.1 @ 7bf9f85d
+- Fix a stack corruption on s390x
+- Fix a number of issues found by covscan code scanner
+- Add a jitter init timeout for tests
+- Add a start condition for the FIPS mode (bz 2154804)
+
+* Tue Oct 04 2022 Vladis Dronov <vdronov@redhat.com> - 6.15-2
+- Update rng-tools to v6.15 @ 6dcc9ec2 (bz 2124602)
+- Update jitterentropy library to v3.4.1 @ 4544e113
+- Do not require selinux-policy if it is not present
+
 * Sat Apr 16 2022 Vladis Dronov <vdronov@redhat.com> - 6.15-1
 - Update rng-tools to v6.15 @ 172bf0e3 (bz 2075974)
 - Update jitterentropy library to v3.4.0 @ 887c9871
