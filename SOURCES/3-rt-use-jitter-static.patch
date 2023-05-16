@@ -10,7 +10,7 @@ diff -up Makefile.am Makefile.am
  
  sbin_PROGRAMS	 = rngd
  bin_PROGRAMS	 = rngtest
-@@ -27,40 +27,27 @@ if RNDR
+@@ -23,44 +23,31 @@ if RNDR
  rngd_SOURCES	+= rngd_rndr.c
  endif
  
@@ -21,6 +21,10 @@ diff -up Makefile.am Makefile.am
 -if RTLSDR
 -rngd_SOURCES	+= rngd_rtlsdr.c
 -endif
+ 
+ if QRYPT
+ rngd_SOURCES	+= rngd_qrypt.c
+ endif
  
 -rngd_LDADD	= librngd.a $(LIBS) $(librtlsdr_LIBS) ${libp11_LIBS} ${libcrypto_LIBS} ${jansson_LIBS} ${libcurl_LIBS} ${libxml2_LIBS} ${openssl_LIBS} ${libcap_LIBS} $(PTHREAD_LIBS)
 +rngd_LDADD	= librngd.a $(LIBS) jitterentropy-library/libjitterentropy.a ${libcrypto_LIBS} ${jansson_LIBS} ${libcurl_LIBS} ${libxml2_LIBS} ${openssl_LIBS} ${libcap_LIBS} $(PTHREAD_LIBS)
